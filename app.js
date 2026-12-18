@@ -1,12 +1,14 @@
 /* =========================================================
    Tennessee TSA Competitive Events · rendering
-   Data lives in data.js; photo credits in images.js.
+   Data lives in data.js; event guide rules in guide.js;
+   photo credits in images.js.
    ========================================================= */
 
 (function () {
     "use strict";
 
     const IMG = window.IMAGES || {};
+    const RULES = typeof GUIDE === "object" ? GUIDE : {};
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const TYPE_NAME = { rlc: "Regional", slc: "State", nat: "National" };
 
@@ -73,8 +75,19 @@
         return [
             ev.title, ev.short, ev.summary, ev.team, CATEGORIES[ev.cat],
             t.title, (t.text || []).join(" "), (t.list || []).join(" "),
-            (ev.specs || []).map((s) => s.join(" ")).join(" ")
+            (ev.specs || []).map((s) => s.join(" ")).join(" "),
+            guideText(ev)
         ].join(" ").toLowerCase();
+    }
+
+    function guideText(ev) {
+        const g = RULES[ev.slug];
+        if (!g) return "";
+        return [].concat(g.time, g.rules, g.careers, g.genai ? "genai ai allowed" : "no genai").join(" ");
+    }
+
+    function guidePdf(g) {
+        return GUIDE_SOURCE.folder + encodeURIComponent(g.pdf);
     }
 
     function linkList(items) {
@@ -125,7 +138,7 @@
         }).join("");
     }
 
-    const state = { cat: "all", q: "", regional: false, presub: false, solo: false };
+    const state = { cat: "all", q: "", regional: false, presub: false, solo: false, ai: false };
 
     function renderChips() {
         const counts = {};
@@ -175,6 +188,7 @@
             if (state.regional && !ev.tn.rlc) return false;
             if (state.presub && !(ev.tn.slc && ev.tn.slc.presub)) return false;
             if (state.solo && !allowsIndividuals(ev)) return false;
+            if (state.ai && !(RULES[ev.slug] && RULES[ev.slug].genai)) return false;
             if (state.q && !searchText(ev).includes(state.q)) return false;
             return true;
         });
@@ -206,7 +220,8 @@
         EVENTS.forEach((ev) => (ev.gaps || []).forEach((g) => rows.push({ ev, text: g })));
 
         const general = [
-            "The full 2027 & 2028 High School Competitive Events Guide (rubrics, time limits, page counts) is behind the TSA member login, so per-event rule details beyond the public pages are not included here.",
+            "Time limits, page limits, and rating-form points come from the per-event pages of the 2027 & 2028 guide. The full rating-form criteria (what earns each point), the General Rules, and the Forms Appendix are not reproduced here. Ask your advisor for the full guide.",
+            "The PDF folder used for event rules also holds Coding, Geospatial Technology, Senior Solar Sprint, and System Control Technology. Those files are from the 2025 & 2026 guide; they are not 2027 events and aren’t listed here.",
             "TNTSA’s per-event Regional schedule, Zoom links, and practice exams are listed as “Coming soon” in the 2027 Regional Conference Guide.",
             "TNTSA’s State pre-submission instructions are not out yet. TNTSA says they will be released Monday, February 8, 2027.",
             "Events with no theme on TSA’s 2026–27 Themes and Problems page (for example, Flight Endurance and Automated Manufacturing Systems) show “No annual theme.” If TSA posts one later, it isn’t reflected here yet."
@@ -220,7 +235,11 @@
     }
 
     function renderSources() {
-        $("sourceList").innerHTML = linkList(Object.values(SOURCES));
+        $("sourceList").innerHTML = linkList(Object.values(SOURCES).concat([{
+            label: GUIDE_SOURCE.label,
+            url: GUIDE_SOURCE.folder,
+            note: `Posted by a TSA chapter, not by TSA. Checked ${GUIDE_SOURCE.checked}.`
+        }]));
     }
 
     function initIndex() {
@@ -232,7 +251,7 @@
             state.q = e.target.value.trim().toLowerCase();
             renderGrid();
         });
-        [["fRegional", "regional"], ["fPresub", "presub"], ["fSolo", "solo"]].forEach(([id, key]) => {
+        [["fRegional", "regional"], ["fPresub", "presub"], ["fSolo", "solo"], ["fAi", "ai"]].forEach(([id, key]) => {
             $(id).addEventListener("change", (e) => {
                 state[key] = e.target.checked;
                 renderGrid();
@@ -334,6 +353,49 @@
         </section>`;
     }
 
+    function guideBlock(ev) {
+        const g = RULES[ev.slug];
+        if (!g) return "";
+        const list = (items, tag, cls) => `<${tag}${cls ? ` class="${cls}"` : ""}>${items.map((i) => `<li>${esc(i)}</li>`).join("")}</${tag}>`;
+        const max = Math.max.apply(null, g.score.map((s) => s[2]).concat([1]));
+        const rounds = [];
+        g.score.forEach((s) => { if (!rounds.includes(s[0])) rounds.push(s[0]); });
+        const scoreRows = rounds.map((r) => {
+            const rows = g.score.filter((s) => s[0] === r);
+            return rows.map((s, i) => `<tr>
+                ${i === 0 ? `<th scope="rowgroup" rowspan="${rows.length}">${esc(r)}</th>` : ""}
+                <td>${esc(s[1])}</td>
+                <td class="pts"><strong>${s[2]}</strong><span class="bar" style="--w:${(s[2] / max * 100).toFixed(1)}%" aria-hidden="true"></span></td>
+            </tr>`).join("");
+        }).join("");
+
+        return `<section class="block guide" aria-labelledby="hGuide">
+            <h2 id="hGuide">Rules from the event guide</h2>
+            <p class="fine">From this event’s pages in the 2027 & 2028 High School Competitive Events Guide. These are the national rules. At Regionals and State, the Tennessee changes below come first.</p>
+            <div class="guide-grid">
+                <div class="g-item"><h3>Time limits</h3>${list(g.time, "ul")}</div>
+                <div class="g-item"><h3>How it runs at Nationals</h3>${list(g.rounds, "ol")}</div>
+            </div>
+            <h3 class="g-head">Key rules</h3>
+            ${list(g.rules, "ul", "g-rules")}
+            <h3 class="g-head">Scoring</h3>
+            ${g.score.length ? `<table class="specs score">
+                <thead><tr><th scope="col">Round</th><th scope="col">Rating form section</th><th scope="col">Points</th></tr></thead>
+                <tbody>${scoreRows}</tbody>
+                ${g.total ? `<tfoot><tr><th scope="row" colspan="2">Rating form total</th><td class="pts"><strong>${g.total}</strong></td></tr></tfoot>` : ""}
+            </table>` : ""}
+            ${g.scoreNote ? `<p class="g-note">${esc(g.scoreNote)}</p>` : ""}
+            <p class="fine">A rules violation usually costs 20% of the round’s possible points. The guide’s rating forms describe what earns each point.</p>
+            <div class="g-tags">
+                <span class="tag ${g.genai ? "ok" : "no"}">${g.genai ? "GenAI permitted" : "GenAI not permitted"}</span>
+                <span class="tag">${esc(g.attire || "TSA competition attire required")}</span>
+            </div>
+            ${g.careers.length ? `<p class="g-careers"><strong>Related careers:</strong> ${esc(g.careers.join(", "))}</p>` : ""}
+            <a class="btn" href="${esc(guidePdf(g))}" target="_blank" rel="noopener noreferrer">Event guide pages (PDF)</a>
+            <p class="fine">PDF posted by a TSA chapter at <a href="${esc(GUIDE_SOURCE.folder)}" target="_blank" rel="noopener noreferrer">pca-tsa.org/HS</a>, checked ${esc(GUIDE_SOURCE.checked)}. Check Competition Updates for later changes.</p>
+        </section>`;
+    }
+
     function specsBlock(ev) {
         if (!ev.specs) return "";
         return `<section class="block" aria-labelledby="hSpecs">
@@ -417,6 +479,7 @@
         const official = [];
         if (ev.theme && ev.theme.link) official.push({ label: ev.theme.link.label, url: ev.theme.link.url });
         official.push(SOURCES.themes, SOURCES.eligibility, SOURCES.updates, SOURCES.nationalEvents);
+        if (RULES[ev.slug]) official.push({ label: "2027 & 2028 event guide pages (PDF)", url: guidePdf(RULES[ev.slug]), note: "Posted by a TSA chapter at pca-tsa.org." });
         const tn = [];
         if (ev.tn.rlc) tn.push(SOURCES.tnRlcEvents, SOURCES.tnRlcGuide);
         tn.push(SOURCES.tnSlcEvents, SOURCES.tnSlc);
@@ -444,13 +507,16 @@
                 <dt>National eligibility</dt><dd>${esc(ev.eligibility)}</dd>
                 <dt>Where it runs</dt>
                 <dd><ul class="where">${where.map(([n, on]) => `<li class="${on ? "on" : "off"}">${n}<span>${on ? "Yes" : "No"}</span></li>`).join("")}</ul></dd>
+                ${RULES[ev.slug] ? `<dt>GenAI</dt><dd>${RULES[ev.slug].genai ? "Permitted" : "Not permitted"}</dd>
+                ${RULES[ev.slug].total ? `<dt>Rating form total</dt><dd>${RULES[ev.slug].total} points</dd>` : ""}` : ""}
                 <dt>Uploads</dt>
                 <dd>${[
                     ev.tn.slc && ev.tn.slc.presub ? "State: Feb 15–17" : null,
                     ev.natPresub ? "National: May 17–19" : null
                 ].filter(Boolean).join("<br>") || "None listed"}</dd>
             </dl>
-            <a class="btn wide" href="${esc(SOURCES.eligibility.url)}" target="_blank" rel="noopener noreferrer">Eligibility chart (PDF)</a>
+            ${RULES[ev.slug] ? `<a class="btn wide" href="${esc(guidePdf(RULES[ev.slug]))}" target="_blank" rel="noopener noreferrer">Event guide pages (PDF)</a>` : ""}
+            <a class="btn wide alt" href="${esc(SOURCES.eligibility.url)}" target="_blank" rel="noopener noreferrer">Eligibility chart (PDF)</a>
         </aside>`;
     }
 
@@ -493,6 +559,7 @@
                 </section>
                 ${themeBlock(ev)}
                 ${specsBlock(ev)}
+                ${guideBlock(ev)}
                 <section class="block" aria-labelledby="hTn">
                     <h2 id="hTn">In Tennessee</h2>
                     <p class="fine">TNTSA counts eligibility per chapter and adjusts some rules for its conferences. At Nationals, follow the national guide as written.</p>

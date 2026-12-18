@@ -719,3 +719,40 @@ p { margin: 0 0 1em; }
     .ev-hero.inset .ev-photo { position: relative; transform: none; right: auto; top: auto; width: auto; margin: 20px var(--gutter) 0; }
     .ev-hero.inset .ev-hero-inner { padding-right: var(--gutter); padding-top: 20px; }
 }
+
+/* =========================================================
+   RULES FROM THE EVENT GUIDE
+   ========================================================= */
+
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 14px 0 22px; max-width: 72ch; }
+.g-item { border: 1px solid var(--line); border-top: 5px solid var(--field); padding: 14px 16px; }
+.g-item h3 { font-size: 21px; font-weight: 800; margin-bottom: 8px; }
+.g-item ul, .g-item ol { padding-left: 20px; margin: 0; font-size: 15px; }
+.g-item li { margin-bottom: 6px; }
+.g-head { font-size: 21px; font-weight: 800; margin: 22px 0 8px; }
+.g-rules { padding-left: 20px; margin: 0; max-width: 72ch; }
+.g-rules li { margin-bottom: 8px; }
+
+.score thead th { font-size: 13px; color: var(--muted); font-weight: 700; background: #fff; }
+.score tbody th { width: 18%; }
+.score td.pts { width: 34%; white-space: nowrap; }
+.score td.pts strong { display: inline-block; min-width: 3.2em; }
+.score .bar { display: inline-block; vertical-align: middle; height: 10px; width: calc(var(--w) * 0.6); min-width: 4px; background: var(--field); }
+.score tfoot th, .score tfoot td { border-top: 2px solid var(--field); border-bottom: 0; background: #fff; font-weight: 800; }
+.score tr:nth-child(odd) { background: transparent; }
+.score tbody tr:nth-child(odd) td { background: #f6f9fd; }
+.g-note { font-size: 15px; max-width: 72ch; margin-top: 10px; }
+
+.g-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 10px; }
+.tag { display: inline-block; font-size: 14px; font-weight: 700; padding: 5px 10px; border: 1.5px solid var(--line); color: var(--ink); }
+.tag.ok { border-color: var(--field); color: var(--field); }
+.tag.no { border-color: var(--signal); color: var(--signal); }
+.g-careers { font-size: 15px; max-width: 72ch; }
+
+.btn.alt { background: var(--field); }
+.btn.alt:hover { background: #082d6b; }
+
+@media (max-width: 600px) {
+    .score td.pts { width: auto; }
+    .score .bar { display: none; }
+}

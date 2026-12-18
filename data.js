@@ -238,6 +238,7 @@ const EVENTS = [
     team: "Individual or team",
     approval: true,
     natPresub: ["Documentation portfolio (PDF)", "Audio podcast (URL)"],
+    gaps: ["The 2027 & 2028 event guide gives two under-time penalties for the preliminary podcast: 5 points per 15 seconds (Time Limits) and 5 points per 5 seconds (Regulations). Aim for well over 1 minute and ask your advisor which applies."],
     onsiteUpload: "Semifinalists upload their semifinal entry to JudgePro at Nationals.",
     theme: {
         label: "Theme",
@@ -592,7 +593,7 @@ const EVENTS = [
         rlc: null,
         slc: { eligibility: "Two (2) teams of at least three (3) individuals per chapter", notes: [] }
     },
-    gaps: ["TSA’s State Advisor Approval page lists this event as “five (5) teams of three (3) or more individuals per state,” while the eligibility chart says “two to four (2–4).” Check with your advisor."],
+    gaps: ["TSA’s State Advisor Approval page lists this event as “five (5) teams of three (3) or more individuals per state.” The eligibility chart and the 2027 & 2028 event guide both say “two to four (2–4).” Go by the guide, but check with your advisor."],
     refs: [
         { label: "NAE Grand Challenges for Engineering", url: "https://www.engineeringchallenges.org/challenges/16091.aspx", note: "The event is built on these challenges." }
     ]
